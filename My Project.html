@@ -1,0 +1,3236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Platform Fighter Engine</title>
+<style>
+body{margin:0;background:grey}
+canvas{display:block;margin:auto;background:grey}
+
+/* ---------- TUTORIAL OVERLAY ---------- */
+#tutorialOverlay{
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    background:
+        radial-gradient(circle at top, rgba(90,130,255,0.28), transparent 38%),
+        linear-gradient(135deg, rgba(12,14,22,0.98), rgba(22,24,38,0.98));
+    color:white;
+    font-family:Arial, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    box-sizing:border-box;
+}
+
+.tutorial-card{
+    width:min(1100px, 96vw);
+    height:min(720px, 92vh);
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:26px;
+    box-shadow:0 20px 70px rgba(0,0,0,0.45);
+    backdrop-filter:blur(12px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+.tutorial-header{
+    padding:24px 28px 16px;
+    border-bottom:1px solid rgba(255,255,255,0.12);
+}
+
+.tutorial-title{
+    font-size:38px;
+    font-weight:800;
+    margin:0 0 8px 0;
+    letter-spacing:0.4px;
+}
+
+.tutorial-subtitle{
+    margin:0;
+    color:rgba(255,255,255,0.8);
+    font-size:15px;
+    line-height:1.4;
+}
+
+.tutorial-tabs{
+    display:flex;
+    gap:10px;
+    padding:18px 28px 0;
+    flex-wrap:wrap;
+}
+
+.tutorial-tab{
+    border:0;
+    border-radius:999px;
+    padding:12px 18px;
+    background:rgba(255,255,255,0.10);
+    color:white;
+    cursor:pointer;
+    font-size:15px;
+    font-weight:700;
+}
+
+.tutorial-tab.active{
+    background:rgba(120,180,255,0.95);
+    color:#08111f;
+}
+
+.tutorial-body{
+    flex:1;
+    padding:22px 28px 26px;
+    overflow:auto;
+}
+
+.tutorial-panel{
+    display:none;
+    max-width:900px;
+}
+
+.tutorial-panel.active{
+    display:block;
+}
+
+.tutorial-panel h2{
+    margin:0 0 14px 0;
+    font-size:28px;
+}
+
+.tutorial-panel p{
+    margin:0 0 14px 0;
+    font-size:18px;
+    line-height:1.55;
+    color:rgba(255,255,255,0.92);
+}
+
+.tutorial-panel kbd{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:7px;
+    background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.18);
+    font-weight:700;
+    font-size:0.95em;
+}
+
+.tutorial-footer{
+    padding:16px 28px 22px;
+    border-top:1px solid rgba(255,255,255,0.12);
+    display:flex;
+    justify-content:space-between;
+    gap:14px;
+    color:rgba(255,255,255,0.82);
+    font-size:14px;
+    flex-wrap:wrap;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game" width="1500" height="855"></canvas>
+<div style="position:absolute;top:10px;left:10px;color:white;font-family:sans-serif">
+P1 Character<br>
+<label><input type="checkbox" id="p1speed" checked> Speedster</label><br>
+<label><input type="checkbox" id="p1mage"> Mage</label>
+<label><input type="checkbox" id="p1ai"> AI</label>
+<br>Difficulty<br>
+<input type="range" id="p1Difficulty" min="1" max="10" value="5">
+<span id="p1DiffValue">5</span>
+</div>
+
+<div style="position:absolute;top:10px;right:10px;color:white;font-family:sans-serif;text-align:right">
+P2 Character<br>
+<label><input type="checkbox" id="p2speed" checked> Speedster</label><br>
+<label><input type="checkbox" id="p2mage"> Mage</label>
+<label><input type="checkbox" id="p2ai"> AI</label>
+<br>Difficulty<br>
+<input type="range" id="p2Difficulty" min="1" max="10" value="5">
+<span id="p2DiffValue">5</span>
+</div>
+
+<div id="tutorialOverlay">
+  <div class="tutorial-card">
+    <div class="tutorial-header">
+      <h1 class="tutorial-title">Tutorial</h1>
+      <p class="tutorial-subtitle">
+        Press <kbd>Enter</kbd> to close this screen.
+      </p>
+    </div>
+
+    <div class="tutorial-tabs">
+      <button class="tutorial-tab active" data-tab="movement">Movement</button>
+      <button class="tutorial-tab" data-tab="attacks">Attack</button>
+      <button class="tutorial-tab" data-tab="special">Special Mechanics</button>
+    </div>
+
+    <div class="tutorial-body">
+      <div class="tutorial-panel active" data-panel="movement">
+        <h2>Movement</h2>
+        <p>
+          P1 moves with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.
+          P2 moves with arrows.
+        </p>
+        <p>
+          Tapping <kbd>A</kbd> or <kbd>D</kbd> from a standstill gives a short dash.
+        </p>
+        <p>
+          When standing on flat ground, you refresh your double jump.
+        </p>
+        <p>
+          If you are touching the side of a vertical wall, you will slowly slide down it.
+          Jumping in that state performs a wall jump. You have 5 wall jumps, and wall jumps
+          restore double jump.
+        </p>
+      </div>
+
+      <div class="tutorial-panel" data-panel="attacks">
+        <h2>Attacks</h2>
+        <p>
+          P1 uses <kbd>F</kbd>. P2 uses <kbd>/</kbd>.
+        </p>
+        <p>
+          The direction you hold changes the action:
+          no direction for a neutral, a direction for forward, up for an aerial,
+          and down for a spike.
+        </p>
+        <p>
+          Grounded and aerial sets are different.
+        </p>
+        <p>
+          Special moves are bound to <kbd>G</kbd> for P1 and <kbd>.</kbd> for P2.
+          These are unique to speedster and mage.
+        </p>
+      </div>
+
+      <div class="tutorial-panel" data-panel="special">
+        <h2>Special Mechanics</h2>
+        <p>
+          <kbd>T</kbd> for P1 and <kbd>L</kbd> for P2 are meter-based defensive and offensive specials.
+          You have 3 bars of meter total.
+        </p>
+        <p>
+          <strong>Parry (1 bar):</strong> When the opponent is NOT stunned, tapping <kbd>T</kbd> enters a counter state.
+          For a short window, getting hit will parry. There is also a tiny parry window at the start of a dash.
+          All successful parries refund meter.
+        </p>
+        <p>
+          <strong>Burst (2 bars):</strong> When YOU are stunned, tapping <kbd>T</kbd> triggers a burst.
+          This halts your momentum, lets you hover briefly, and creates a shockwave that stuns nearby opponents.
+          A successful burst also refreshes your double jump. You can also use burst (costing 1 bar) to parry an incoming burst within a few frames.
+        </p>
+        <p>
+          <strong>Witch Time (3 bars):</strong> When the opponent IS stunned and you have full meter, tapping <kbd>T</kbd>
+          triggers witch time - a custom combo mode where you move faster, attack faster, and drift toward your opponent.
+          The opponent is slowed and takes extended hitstun.
+        </p>
+      </div>
+    </div>
+
+    <div class="tutorial-footer">
+      <div>Tip: use the tabs to review each section.</div>
+      <div>Close with <kbd>Enter</kbd>.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game")
+const c = canvas.getContext("2d")
+
+// ---------- ANIMATION FRAMES ----------
+const slashFrames = []
+for(let i=1;i<=16;i++){
+    slashFrames.push(`./neutral/${i}.png`)
+}
+
+const dairFrames = []
+for(let i=1;i<=10;i++){
+    dairFrames.push(`./dair/${i}.png`)
+}
+
+const gravity = 0.4
+const friction = 0.85
+const airAccel = 0.6
+const groundAccel = 1
+const jumpPower = 13
+const shortHopPower = 9
+const maxFall = 14
+const wallSlideSpeed = 1.5
+const fastFallSpeed = 20
+const hitFallMultiplier = 1.25
+const wallJumpBuffer = 6
+const shieldMax = 150
+const shieldThird = 50
+const shieldRegenPerFrame = 0.10
+
+const parryCost = 50
+const parryRefund = 20
+const parryWindowFrames = 25
+const burstCost = 100
+const burstParryWindowFrames = 10
+const burstParryCost = 50
+
+const witchTimeDuration = 500
+const witchTimeSlow = 0.5
+const witchTimeBoost = 1.1
+const witchTimeAttackSpeedBoost = 0.7
+const witchTimeHitstunMultiplier = 1.5
+
+let witchTime = {
+    frames: 0,
+    owner: null,
+    target: null
+}
+
+let sparks = []
+let shockwaves = []
+let killBeams = []
+let dustParticles = []
+let knockbackSmokes = []
+let activeRoots = [];
+let projectiles = [];
+let burstWaves = []
+let burstParticles = []
+let hitstopFrames = 0
+let screenShakeFrames = 0
+let screenShakeIntensity = 0
+let killScreenFrames = 0
+let killScreenColor = "black"
+let killFlashFrames = 0
+let killBlackFrames = 0
+let parryFlashes = []
+let exclamationMarks = []
+let tutorialOpen = true
+let tutorialTab = "movement"
+
+const tutorialOverlay = document.getElementById("tutorialOverlay")
+const tutorialTabs = document.querySelectorAll(".tutorial-tab")
+const tutorialPanels = document.querySelectorAll(".tutorial-panel")
+
+function setTutorialTab(tab){
+    tutorialTab = tab
+
+    for(const btn of tutorialTabs){
+        btn.classList.toggle("active", btn.dataset.tab === tab)
+    }
+
+    for(const panel of tutorialPanels){
+        panel.classList.toggle("active", panel.dataset.panel === tab)
+    }
+}
+
+function closeTutorial(){
+    tutorialOpen = false
+    tutorialOverlay.style.display = "none"
+
+    for(const k in keys) keys[k] = false
+    for(const k in pressed) pressed[k] = false
+}
+
+for(const btn of tutorialTabs){
+    btn.addEventListener("click", () => setTutorialTab(btn.dataset.tab))
+}
+
+const blast = {
+    left: -500,
+    right: canvas.width + 500,
+    top: -500,
+    bottom: canvas.height + 500
+}
+
+let cameraX = canvas.width / 2
+let cameraY = canvas.height / 2
+let cameraZoom = 1
+const parryZoomFramesMax = 5
+let parryZoomFrames = 0
+
+const cameraMinZoom = 0.9
+const cameraMaxZoom = 2.4
+const cameraMoveLerp = 0.06
+const cameraZoomLerp = 0.08
+
+function updateCamera(){
+    const p1cx = p1.x + p1.w / 2
+    const p1cy = p1.y + p1.h / 2
+    const p2cx = p2.x + p2.w / 2
+    const p2cy = p2.y + p2.h / 2
+
+    let targetX = (p1cx + p2cx) / 2
+    let targetY = (p1cy + p2cy) / 2
+    let dist = Math.hypot(p1cx - p2cx, p1cy - p2cy)
+    let targetZoom = 1.4 - dist / 2600
+    let zoomLerp = cameraZoomLerp
+    targetZoom = Math.max(cameraMinZoom, Math.min(cameraMaxZoom, targetZoom))
+
+    if(parryZoomFrames > 0){
+        const t = 1 - parryZoomFrames / parryZoomFramesMax
+        const pulse = 1 - Math.pow(1 - t, 2)
+        targetZoom = Math.max(targetZoom, 0.6 + pulse * 0.86)
+        zoomLerp = 2.5
+    }
+
+    if(witchTime.frames > 0){
+        const t = 1 - witchTime.frames / witchTimeDuration
+        targetZoom = Math.max(targetZoom*1.25)
+        zoomLerp = 0.05
+    }
+
+    if(killScreenFrames > 0){
+        const zoomInFactor = 2.8
+        const progress = 1 - killScreenFrames / 120
+        targetZoom = cameraZoom + (zoomInFactor - cameraZoom) * progress
+        zoomLerp = 0.12
+
+        const koX = p1.percent > 200 ? p1.x + p1.w/2 : p2.x + p2.w/2
+        const koY = p1.percent > 200 ? p1.y + p1.h/2 : p2.y + p2.h/2
+        targetX = cameraX + (koX - cameraX) * progress
+        targetY = cameraY + (koY - cameraY) * progress
+    }
+
+    cameraX += (targetX - cameraX) * cameraMoveLerp
+    cameraY += (targetY - cameraY) * cameraMoveLerp
+    cameraZoom += (targetZoom - cameraZoom) * zoomLerp
+}
+
+/* ---------- CHARACTER DEFINITIONS ---------- */
+const characters = {
+
+speedster:{
+name:"speedster",
+
+p1Color:"cyan",
+p2Color:"orange",
+
+p1Flash:"lightcyan",
+p2Flash:"peachpuff",
+
+moves:{
+attack:(self, direction)=>{
+
+if(self.attackCooldown>0) return
+self.attackCooldown = 25
+
+if(self.onGround){
+
+if(direction==="neutral"){
+self.startAttackAnimation(slashFrames, 0, 15)
+
+    self.queueHitboxes([
+        {offsetX:45,offsetY:-35,w:110,h:85,damage:0.5,angle:30,kb:0.1,delayFrames:8},
+        {offsetX:45,offsetY:-35,w:110,h:85,damage:1,angle:40,kb:0.1,delayFrames:16},
+        {offsetX:55,offsetY:-15,w:110,h:55,damage:1,angle:40,kb:6,delayFrames:28}
+    ])
+    self.attackCooldown = 35;
+}
+
+if(direction==="forward"){ self.spawnHitbox(45,18,36,20,4,40,4,false) }
+
+if(direction==="up"){ self.spawnHitbox(0,0,36,35,3,85,8,false) }
+
+if(direction==="down"){ self.spawnHitbox(10,40,70,20,2,70,6,true) }
+
+}else{
+
+if(direction==="neutral"){
+self.startAttackAnimation(slashFrames, 0, 15)
+self.queueHitboxes([
+{offsetX:45,offsetY:-35,w:110,h:85,damage:1,angle:30,kb:0.1,delayFrames:8},
+{offsetX:45,offsetY:-35,w:110,h:85,damage:1,angle:30,kb:0.1,delayFrames:16},
+{offsetX:55,offsetY:-15,w:110,h:55,damage:2,angle:40,kb:5,delayFrames:28}
+])
+self.attackCooldown = 35;
+}
+
+if(direction==="forward"){ self.spawnHitbox(40,10,60,40,4,40,6,false) }
+
+if(direction==="up"){ self.spawnHitbox(10,-25,30,60,2,60,7,false) }
+
+if(direction==="down"){ 
+  self.startAttackAnimation(dairFrames, 0, 15, 45, 27, 2, 6)
+  self.queueHitboxes([
+      {offsetX:10, offsetY:20, w:80, h:80, damage:3, angle:290, kb:6, multihit:false, delayFrames:10}
+  ])
+}
+
+}
+
+}
+}
+
+},
+
+mage:{
+name:"mage",
+
+p1Color:"green",
+p2Color:"purple",
+
+p1Flash:"lightgreen",
+p2Flash:"plum",
+
+moves:{
+attack:(self,direction)=>{
+
+if(self.attackCooldown>0) return
+self.attackCooldown = 25
+
+if(direction==="neutral"){
+self.spawnHitbox(30,10,50,50,3,45,4,false)
+}
+
+if(direction==="forward"){
+self.spawnHitbox(60,5,30,60,5,30,6,false)
+}
+
+if(direction==="up"){
+self.spawnHitbox(-10,-40,60,60,2,90,6,false)
+}
+
+if(direction==="down"){
+self.spawnHitbox(0,40,60,30,3,285,8,false)
+}
+
+}
+}
+
+}
+
+}
+
+/* ---------- HITBOX ---------- */
+class Hitbox{
+constructor(owner,offsetX,offsetY,w,h,damage,angle,kb,multihit=false){
+this.owner=owner
+this.offsetX=offsetX
+this.offsetY=offsetY
+this.w=w
+this.h=h
+this.damage=damage
+this.angle=angle
+this.kb=kb
+this.frames=10
+this.multihit=multihit
+this.hitTargets=new Set()
+}
+update(){
+this.frames--
+this.x = this.owner.x + this.owner.w/2 + (this.offsetX * this.owner.facing) - this.w/2
+this.y = this.owner.y + this.offsetY
+}
+active(){return this.frames>0}
+}
+
+/* ---------- BURST PARTICLE ---------- */
+class BurstParticle{
+    constructor(x, y, vx, vy, size, hollow = false){
+        this.x = x
+        this.y = y
+        this.vx = vx
+        this.vy = vy
+        this.size = size
+        this.hollow = hollow
+        this.life = 30
+        this.maxLife = 30
+        this.frozen = false
+        this.imploding = false
+        this.targetX = x
+        this.targetY = y
+    }
+
+    freeze(){
+        this.frozen = true
+        this.frozenVx = this.vx
+        this.frozenVy = this.vy
+        this.vx = 0
+        this.vy = 0
+    }
+
+    startImplosion(targetX, targetY){
+        this.imploding = true
+        this.targetX = targetX
+        this.targetY = targetY
+        this.frozen = false
+    }
+
+    update(){
+        if(this.frozen) return
+
+        if(this.imploding){
+            const dx = this.targetX - this.x
+            const dy = this.targetY - this.y
+            this.vx = dx * 0.2
+            this.vy = dy * 0.2
+        }
+
+        this.x += this.vx
+        this.y += this.vy
+        this.vx *= 0.97
+        this.vy *= 0.97
+        this.life--
+    }
+
+    draw(){
+        const alpha = this.life / this.maxLife
+        c.fillStyle = `rgba(255,100,255,${alpha * 0.8})`
+        
+        if(this.hollow && this.size > 3){
+            c.strokeStyle = `rgba(255,100,255,${alpha * 0.8})`
+            c.lineWidth = 2
+            c.beginPath()
+            c.arc(this.x, this.y, this.size, 0, Math.PI * 2)
+            c.stroke()
+        } else {
+            c.beginPath()
+            c.arc(this.x, this.y, this.size, 0, Math.PI * 2)
+            c.fill()
+        }
+    }
+
+    active(){
+        return this.life > 0
+    }
+}
+
+/* ---------- BURST WAVE ---------- */
+class BurstWave{
+    constructor(x, y, owner){
+        this.x = x
+        this.y = y
+        this.owner = owner
+
+        this.radius = 20
+        this.maxRadius = 250
+
+        this.life = 20
+        this.maxLife = 20
+
+        this.hitTargets = new Set()
+        this.parriedBy = null
+        this.freezeFrames = 0
+        this.imploding = false
+        this.implosionSpeed = 0
+    }
+
+    freeze(){
+        this.freezeFrames = 22
+        this.frozenRadius = this.radius
+    }
+
+    startImplosion(){
+        this.imploding = true
+        this.implosionSpeed = this.radius / 10
+    }
+
+    update(){
+        if(this.freezeFrames > 0){
+            this.freezeFrames--
+            if(this.freezeFrames === 0){
+                this.startImplosion()
+            }
+            return
+        }
+
+        if(this.imploding){
+            this.radius -= this.implosionSpeed
+            if(this.radius <= 0){
+                this.life = 0
+                return
+            }
+        } else {
+            this.radius += (this.maxRadius - this.radius) * 0.2
+        }
+
+        this.life--
+
+        const targets = [p1, p2]
+
+        for(const target of targets){
+            if(target === this.owner) continue
+
+            const dx = (target.x + target.w/2) - this.x
+            const dy = (target.y + target.h/2) - this.y
+            const dist = Math.sqrt(dx*dx + dy*dy)
+
+            if(dist >= this.radius) continue
+            if(this.hitTargets.has(target)) continue
+
+            // Check for burst parry
+            if(target.burstParryWindow > 0){
+                if(target.shield >= burstParryCost){
+                    this.hitTargets.add(target)
+                    this.parriedBy = target
+                    
+                    target.shield -= burstParryCost
+                    target.burstParryWindow = 0
+                    target.hitstun = 0
+                    target.vx = 0
+                    target.vy = 0
+                    target.burstHoverFrames = 0
+
+                    this.owner.freezeFrames = 35
+                    this.owner.vx = 0
+                    this.owner.vy = 0
+                    this.owner.burstHoverFrames = 0
+
+                    parryZoomFrames = parryZoomFramesMax
+                    screenShakeFrames = 10
+                    screenShakeIntensity = 2
+
+                    this.freeze()
+
+                    // Spawn parry flash
+                    if(typeof parryFlashes !== "undefined"){
+                        parryFlashes.push(new ParryFlash(
+                            target.x + target.w/2,
+                            target.y + target.h/2
+                        ))
+                    }
+
+                    // Freeze all burst particles
+                    for(const p of burstParticles){
+                        if(!p.frozen){
+                            p.freeze()
+                            // Mark particles from this wave to implode
+                            if(Math.hypot(p.x - this.x, p.y - this.y) < this.maxRadius * 1.2){
+                                p.burstWaveOrigin = this
+                            }
+                        }
+                    }
+
+                    return
+                }
+            }
+
+            // Regular parry
+            if(target.parryFrames > 0){
+                this.hitTargets.add(target)
+                this.parriedBy = target
+                
+                this.owner.freezeFrames = 20
+                this.owner.vx = 0
+                this.owner.vy = 0
+                this.owner.burstHoverFrames = 0
+
+                target.parryFrames = 0
+                target.shield = Math.min(target.shieldMax, target.shield + target.parryRefund)
+
+                parryZoomFrames = parryZoomFramesMax
+                screenShakeFrames = 10
+                screenShakeIntensity = 2
+
+                this.freeze()
+
+                if(typeof parryFlashes !== "undefined"){
+                    parryFlashes.push(new ParryFlash(
+                        target.x + target.w/2,
+                        target.y + target.h/2
+                    ))
+                }
+
+                // Freeze all burst particles
+                for(const p of burstParticles){
+                    if(!p.frozen){
+                        p.freeze()
+                        // Mark particles from this wave to implode
+                        if(Math.hypot(p.x - this.x, p.y - this.y) < this.maxRadius * 1.2){
+                            p.burstWaveOrigin = this
+                        }
+                    }
+                }
+
+                return
+            }
+
+            this.hitTargets.add(target)
+
+            target.hitboxes = []
+            target.delayedHitboxes = []
+            target.animations = []
+            target.attackAnimationPlaying = false
+            target.projectileCharge = 0
+
+            target.vx = 0
+            target.vy = 0
+            target.hitstun = 50
+            target.freezeFrames = 35
+            target.doubleJump = true
+            target.burstParryWindow = burstParryWindowFrames
+
+            for(let i = 0; i < 15; i++){
+                const angle = Math.random() * Math.PI * 2
+                const speed = Math.random() * 8 + 4
+                sparks.push(new Spark(
+                    target.x + target.w/2,
+                    target.y + target.h/2,
+                    Math.cos(angle) * speed,
+                    Math.sin(angle) * speed
+                ))
+            }
+
+            hitstopFrames = 12
+            screenShakeFrames = 8
+            screenShakeIntensity = 6
+        }
+    }
+
+    draw(){
+    const alpha = this.life / this.maxLife
+
+    const radius = Math.max(0, this.radius)
+    const innerRadius = Math.max(0, radius * 0.55)
+
+    c.strokeStyle = `rgba(255,100,255,${alpha * 0.8})`
+    c.lineWidth = 8
+    c.beginPath()
+    if (radius > 0) {
+        c.arc(this.x, this.y, radius, 0, Math.PI * 2)
+        c.stroke()
+    }
+
+    c.strokeStyle = `rgba(255,150,255,${alpha})`
+    c.lineWidth = 4
+    c.beginPath()
+    if (innerRadius > 0) {
+        c.arc(this.x, this.y, innerRadius, 0, Math.PI * 2)
+        c.stroke()
+    }
+
+    c.fillStyle = `rgba(255,200,255,${alpha * 0.5})`
+    c.beginPath()
+    c.arc(this.x, this.y, 15, 0, Math.PI * 2)
+    c.fill()
+}
+
+    active(){
+        return this.life > 0
+    }
+}
+
+/* ---------- ANIMATION ---------- */
+class Animation{
+constructor(owner, framePaths, offsetX, offsetY, w, h, frameDelay=2, scale=1){
+this.owner = owner
+
+this.frames = framePaths.map(src=>{
+    const img = new Image()
+    img.src = src
+    return img
+})
+
+this.offsetX = offsetX
+this.offsetY = offsetY
+this.w = w
+this.h = h
+this.scale = scale
+
+this.frameIndex = 0
+this.frameCounter = 0
+this.frameDelay = frameDelay
+
+this.life = this.frames.length * frameDelay
+}
+
+update(){
+this.life--
+
+this.frameCounter++
+if(this.frameCounter >= this.frameDelay){
+    this.frameCounter = 0
+    this.frameIndex++
+}
+
+this.x = this.owner.x + this.owner.w/2 + (this.offsetX * this.owner.facing) - (this.w * this.scale) / 2
+this.y = this.owner.y + this.offsetY - (this.h * this.scale) / 2
+}
+
+draw(){
+if(this.frameIndex >= this.frames.length) return
+const img = this.frames[this.frameIndex]
+if(!img) return
+
+c.save()
+
+if(this.owner.facing === -1){
+    c.translate(this.x + (this.w*this.scale)/2, 0)
+    c.scale(-1,1)
+    c.drawImage(
+        img,
+        -(this.w*this.scale)/2,
+        this.y,
+        this.w*this.scale,
+        this.h*this.scale
+    )
+}else{
+    c.drawImage(
+        img,
+        this.x,
+        this.y,
+        this.w*this.scale,
+        this.h*this.scale
+    )
+}
+
+c.restore()
+}
+
+active(){
+return this.life > 0
+}
+}
+class KillBeam {
+    constructor(x, y){
+        this.x = x
+        this.y = y
+
+        const centerX = canvas.width / 2
+        const centerY = canvas.height / 2
+
+        const dx = centerX - x
+        const dy = centerY - y
+        const dist = Math.sqrt(dx*dx + dy*dy) || 1
+
+        this.ux = dx / dist
+        this.uy = dy / dist
+
+        this.length = 0
+        this.maxLength = 1600
+        this.growthSpeed = 140
+
+        this.life = 28
+        this.maxLife = 28
+    }
+
+    update(){
+        this.length += this.growthSpeed
+        if(this.length > this.maxLength) this.length = this.maxLength
+        this.life--
+    }
+
+    draw(){
+        const alpha = this.life / this.maxLife
+        const endX = this.x + this.ux * this.length
+        const endY = this.y + this.uy * this.length
+
+        c.save()
+        c.lineCap = "round"
+        c.lineJoin = "round"
+
+        c.strokeStyle = `rgba(0,0,0,${0.85 * alpha})`
+        c.lineWidth = 22 * alpha
+        c.beginPath()
+        c.moveTo(this.x, this.y)
+        c.lineTo(endX, endY)
+        c.stroke()
+
+        c.strokeStyle = `rgba(255,255,255,${0.95 * alpha})`
+        c.lineWidth = 100 * alpha
+        c.beginPath()
+        c.moveTo(this.x, this.y)
+        c.lineTo(endX, endY)
+        c.stroke()
+
+        c.strokeStyle = `rgba(120,220,255,${0.6 * alpha})`
+        c.lineWidth = 90 * alpha
+        c.beginPath()
+        c.moveTo(this.x, this.y)
+        c.lineTo(endX, endY)
+        c.stroke()
+
+        c.restore()
+    }
+
+    active(){
+        return this.life > 0
+    }
+}
+function spawnBlast(x, y){
+    killBeams.push(new KillBeam(x, y))
+}
+/* ---------- SPARK PARTICLES ---------- */
+class Spark{
+    constructor(x, y, vx, vy){
+        const factor = (killScreenFrames > 0 || killFlashFrames > 0 || killBlackFrames > 0) ? 0.5 : 1
+        this.x = x
+        this.y = y
+        this.vx = vx * factor
+        this.vy = vy * factor
+        this.life = 25
+    }
+
+    update(){
+        if(killScreenFrames > 0 || killFlashFrames > 0 || killBlackFrames > 0){
+            this.life += 0.5
+        }
+
+        const friction = (killScreenFrames > 0 || killFlashFrames > 0 || killBlackFrames > 0) ? 0.8 : 0.7
+
+        this.x += this.vx
+        this.y += this.vy
+        this.vx *= friction
+        this.vy *= friction
+        this.life--
+    }
+
+    draw(){
+        if(killScreenFrames > 0 || killFlashFrames > 0 || killBlackFrames > 0){
+            const nx = this.vx
+            const ny = this.vy
+            const mag = Math.sqrt(nx*nx + ny*ny) || 1
+
+            const length = 24
+            const width = 0
+
+            const ux = nx / mag
+            const uy = ny / mag
+
+            const tipX = this.x
+            const tipY = this.y
+
+            const baseX1 = this.x - ux * length - uy * width/2
+            const baseY1 = this.y - uy * length + ux * width/2
+            const baseX2 = this.x - ux * length + uy * width/2
+            const baseY2 = this.y - uy * length - ux * width/2
+
+            c.fillStyle = `rgba(0,0,0,1)`
+            c.beginPath()
+            c.moveTo(tipX, tipY)
+            c.lineTo(baseX1, baseY1)
+            c.lineTo(baseX2, baseY2)
+            c.closePath()
+            c.fill()
+        } else {
+            const length = 12
+            const nx = this.vx
+            const ny = this.vy
+            const mag = Math.sqrt(nx*nx + ny*ny) || 1
+            const dx = (nx/mag) * length
+            const dy = (ny/mag) * length
+
+            c.strokeStyle = `rgba(255,220,120,${this.life/20})`
+            c.lineWidth = 2
+            c.beginPath()
+            c.moveTo(this.x, this.y)
+            c.lineTo(this.x - dx, this.y - dy)
+            c.stroke()
+        }
+    }
+}
+class ParryFlash {
+    constructor(x, y){
+        this.x = x
+        this.y = y
+        this.life = 8
+
+        this.triangles = []
+        const count = 13
+        for(let i=0;i<count;i++){
+            const angle = (i / count) * Math.PI * 2 + (Math.random()-0.5)*0.1
+            const dist = 35 + Math.random()*85
+            const width = 12 + Math.random()*15
+            const tipDistance = 15 + Math.random()*15
+
+            const ux = Math.cos(angle)
+            const uy = Math.sin(angle)
+
+            const tipX = this.x + ux * tipDistance
+            const tipY = this.y + uy * tipDistance
+
+            const baseCenterX = this.x + ux * dist
+            const baseCenterY = this.y + uy * dist
+
+            const perpX = -uy
+            const perpY = ux
+
+            const baseX1 = baseCenterX + perpX * width/2
+            const baseY1 = baseCenterY + perpY * width/2
+
+            const baseX2 = baseCenterX - perpX * width/2
+            const baseY2 = baseCenterY - perpY * width/2
+
+            this.triangles.push({ tipX, tipY, baseX1, baseY1, baseX2, baseY2 })
+        }
+
+        this.ringRadius = 20
+        this.ringMaxRadius = 100
+        this.ringLife = 0
+    }
+
+    update(){
+        this.life--
+        this.ringRadius += this.ringMaxRadius / this.ringLife
+        this.ringLife--
+    }
+
+    draw(){
+        const alpha = this.life / 12 + 0.1
+        c.fillStyle = `rgba(120,220,255,${alpha})`
+        for(const t of this.triangles){
+            c.beginPath()
+            c.moveTo(t.tipX, t.tipY)
+            c.lineTo(t.baseX1, t.baseY1)
+            c.lineTo(t.baseX2, t.baseY2)
+            c.closePath()
+            c.fill()
+        }
+
+        if(this.ringLife > 0){
+            c.strokeStyle = `rgba(100,180,255,${this.ringLife/6})`
+            c.lineWidth = 4
+            c.beginPath()
+            c.arc(this.x, this.y, this.ringRadius, 0, Math.PI*2)
+            c.stroke()
+        }
+    }
+
+    active(){
+        return this.life > 0 || this.ringLife > 0
+    }
+}
+
+class Exclamation {
+    constructor(x, y, count){
+        this.x = x
+        this.y = y
+        this.count = count
+        this.life = 30
+        this.vy = -1.5
+    }
+
+    update(){
+        this.y += this.vy
+        this.life--
+    }
+
+    draw(){
+        const alpha = this.life / 30
+
+        c.save()
+        c.globalAlpha = alpha
+
+        c.font = "bold 28px 'Impact', 'Arial Black', sans-serif"
+        c.textAlign = "center"
+        c.textBaseline = "middle"
+
+        for(let i = 0; i < this.count; i++){
+            const offset = (i - (this.count-1)/2) * 18
+
+            c.lineWidth = 5
+            c.strokeStyle = "black"
+            c.strokeText("!", this.x + offset, this.y)
+
+            c.fillStyle = "red"
+            c.fillText("!", this.x + offset, this.y)
+        }
+
+        c.restore()
+    }
+
+    active(){
+        return this.life > 0
+    }
+}
+class KnockbackSmoke {
+    constructor(x, y, vx, vy){
+        this.x = x + (Math.random()-0.5) * 3
+        this.y = y + (Math.random()-0.5) * 3
+
+        this.vx = vx * 0.1 + (Math.random()-0.5) * 3
+        this.vy = vy * 0.1 + (Math.random()-0.5) * 3
+
+        this.life = 25 + Math.random()*10
+        this.size = Math.random()*10 + 5
+    }
+
+    update(){
+        this.x += this.vx
+        this.y += this.vy
+
+        this.vx *= 0.92
+        this.vy *= 0.92
+
+        this.life--
+    }
+
+    draw(){
+    const lifeRatio = this.life / 35
+    const alpha = Math.max(0, lifeRatio-0.3)
+
+    const growth = 1 - lifeRatio
+    const radius = Math.max(0.01, this.size + growth * 12)
+
+    c.fillStyle = `rgba(250,250,250,${alpha})`
+    c.beginPath()
+    c.arc(this.x, this.y, radius, 0, Math.PI*2)
+    c.fill()
+}
+
+    active(){
+        return this.life > 0
+    }
+}
+
+class Dust{
+    constructor(x, y, dir){
+        this.x = x
+        this.y = y
+        this.vx = (Math.random()*2 + 1.5) * dir
+        this.vy = -Math.random()*2 - 1
+        this.life = 20
+        this.size = Math.random()*8 + 5
+    }
+
+    update(){
+        this.x += this.vx
+        this.y += this.vy
+        this.vx *= 0.9
+        this.vy += 0.2
+        this.life--
+    }
+
+    draw(){
+        const alpha = this.life / 20
+        if(this.customColor){
+    c.fillStyle = this.customColor.replace("rgb", "rgba").replace(")", `,${alpha})`)
+} else {
+    c.fillStyle = `rgba(220,220,220,${alpha})`
+}
+        c.beginPath()
+        c.arc(this.x, this.y, this.size * alpha, 0, Math.PI*2)
+        c.fill()
+    }
+}
+
+class Shockwave{
+    constructor(x,y,angle){
+        this.x = x
+        this.y = y
+        this.angle = angle
+        this.radius = 6
+        this.life = 22
+        this.maxLife = 22
+    }
+
+    update(){
+        const lifeFraction = this.life / this.maxLife
+        this.radius += 1.8 * lifeFraction
+        this.life--
+    }
+
+    draw(){
+        const alpha = 0.8 *(this.life / this.maxLife)
+        const lineWidth = 16 * alpha
+
+        c.save()
+        c.translate(this.x, this.y)
+        c.rotate(this.angle + Math.PI/2)
+
+        c.strokeStyle = `rgba(255,255,255,${alpha})`
+        c.lineWidth = lineWidth
+
+        c.beginPath()
+        c.ellipse(0, 0, this.radius * 2.2, this.radius * 0.6, 0, 0, Math.PI*2)
+        c.stroke()
+        c.restore()
+    }
+}
+class Root {
+    constructor(target, delayFrames = 10) {
+        this.target = target;
+        this.width = 14;
+        this.growthSpeed = 30;
+        this.active = true;
+        this.delayFrames = delayFrames;
+
+        let platformY = canvas.height - 50;
+        for (const p of platforms) {
+            if (target.x + target.w / 2 >= p.x && target.x + target.w / 2 <= p.x + p.w) {
+                if (p.y >= target.y + target.h) {
+                    if (platformY === canvas.height - 50 || p.y < platformY) platformY = p.y;
+                }
+            }
+        }
+        this.platformY = platformY;
+
+        this.getX = () => target.x + target.w / 2 - this.width / 2;
+        this.y = this.platformY;
+
+        this.maxHeight = Math.max(60, this.y - (target.y - 20));
+        this.height = 0;
+        this.holdingFrames = 100;
+        this.state = "growing";
+    }
+
+    update() {
+        if (!this.active) return;
+
+        if (this.delayFrames > 0) {
+            this.delayFrames--;
+            return;
+        }
+
+        this.x = this.getX();
+
+        if (this.state === "growing") {
+            this.height += this.growthSpeed;
+            if (this.height >= this.maxHeight) {
+                this.height = this.maxHeight;
+                this.state = "holding";
+                this.target.vx = 0;
+                this.target.vy = 0;
+                this.target.freezeFrames = this.holdingFrames;
+            }
+        } else if (this.state === "holding") {
+            this.holdingFrames--;
+            if (this.holdingFrames <= 0) this.state = "despawning";
+        } else if (this.state === "despawning") {
+            this.height -= this.growthSpeed;
+            if (this.height <= 0) this.active = false;
+        }
+    }
+
+    draw() {
+        if (!this.active) return;
+        c.fillStyle = "lime";
+        c.fillRect(this.x, this.y - this.height, this.width, this.height);
+    }
+}
+/*-------------Projectiles-----------*/
+class MageProjectile {
+    constructor(owner, targetX, targetY, charge = 0) {
+        this.owner = owner;
+        this.x = owner.x + owner.w/2;
+        this.y = owner.y + owner.h/2;
+        this.charge = charge;
+        this.width = 12 + charge * 12;
+        this.height = 6;
+        this.damage = 8 + charge * 12;
+        this.speed = 12 + charge * 6;
+
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
+        const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+        this.vx = dx / dist * this.speed;
+        this.vy = dy / dist * this.speed;
+
+        this.life = 60;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life--;
+
+        const opponent = (this.owner === p1) ? p2 : p1;
+        if(this.x < opponent.x + opponent.w && this.x + this.width > opponent.x &&
+   this.y < opponent.y + opponent.h && this.y + this.height > opponent.y) {
+
+    opponent.vx = (this.vx/2);
+    opponent.vy = (this.vy/2);
+    opponent.percent += this.damage;
+    opponent.hitstun = 10 + this.charge*5;
+
+    for(let i=0;i<8;i++){
+        let angle = Math.random()*Math.PI*2;
+        let speed = Math.random()*5 + 10;
+        sparks.push(new Spark(this.x, this.y, Math.cos(angle)*speed, Math.sin(angle)*speed));
+    }
+
+    if(this.charge >= 60){
+        killScreenFrames = 120;
+        killFlashFrames = 15;
+        killBlackFrames = 30;
+    }
+
+    this.life = 0;
+}
+    }
+
+    draw() {
+        c.fillStyle = `rgba(200,255,50,${0.6 + this.charge*0.4})`;
+        c.fillRect(this.x, this.y, this.width, this.height);
+    }
+
+    active() { return this.life > 0; }
+}
+
+/* ---------- FIGHTER ---------- */
+class Fighter{
+constructor(x,y,color,flashColor,controls,characterName){
+    this.x=x
+    this.y=y
+    this.w=42
+    this.h=58
+    this.vx=0
+    this.vy=0
+    this.facing=1
+    this.color=color
+    this.flashColor = flashColor
+    this.characterName = characterName
+    this.controls=controls
+    this.percent=0
+    this.stocks=3
+    this.onGround=false
+    this.doubleJump=true
+    this.hitstun=0
+    this.hitboxes=[]
+    this.animations=[]
+    this.attackAnimationPlaying = false
+    this.attackCooldown=0
+    this.iFrames = 0
+    this.dashDir = 0
+    this.dashLockFrames = 0
+    this.afterimages = []
+    this.airDashBufferFrames = 0
+    this.airDashBufferDir = 0
+    this.afterimageCooldown = 0
+    this.jumpHeldFrames=0
+    this.delayedHitboxes=[]
+    this.dashCooldown=0
+    this.dashTrail=[]
+    this.freezeFrames=0
+    this.glowPhase=0
+    this.flashEffects=[]
+    this.damageFlash=0
+    this.dashSlash = null
+    this.touchingWall = 0
+    this.maxWallJumps = 5
+    this.wallJumpsLeft = this.maxWallJumps
+    this.wallJumpCount = 0
+    this.jumpSquatFrames = 0
+    this.jumpQueued = false
+    this.jumpSquatStartedThisFrame = false
+    this.jumpSquatHoldFrames = 0
+    // NEW: Track jump hold after jumpsquat completes
+    this.postJumpSquatHoldFrames = 0
+    this.trackingPostJumpSquatHold = false
+    
+    this.squashStretch = { scaleX: 1, scaleY: 1 }
+    this.targetSquash = { scaleX: 1, scaleY: 1 }
+    
+    this.platformDrop=false
+    this.hitConfirmWindow = 0
+    this.hitfallQueued = false
+    this.projectileChargeFrames = 0
+    this.knockbackTrail = []
+    this.shockwaveTimer = 0
+    this.shockwaveDistance = 0
+    this.isAI = false
+    this.aiRecoveryJumpCooldown = 0
+    this.burstHoverFrames = 0
+    this.burstParryWindow = 0
+    
+
+    this.shield = shieldMax
+    this.shieldMax = shieldMax
+    this.parryFrames = 0
+    this.parryWindowFrames = parryWindowFrames
+    this.parryCost = parryCost
+    this.parryRefund = parryRefund
+    
+}
+update(){
+    if(this.freezeFrames > 0){
+        this.draw()
+        this.freezeFrames--
+        return
+    }
+
+    // -------- WITCH TIME TRACKING (soft) --------
+    if(this.isWitchTimeOwner()){
+        const opponent = (this === p1) ? p2 : p1
+        const dx = (opponent.x + opponent.w/2) - (this.x + this.w/2)
+        const dy = (opponent.y + opponent.h/2) - (this.y + this.h/2)
+        const dist = Math.sqrt(dx*dx + dy*dy) || 1
+
+        const trackingStrength = 0.15
+        this.vx += (dx / dist) * trackingStrength
+        this.vy += (dy / dist) * trackingStrength
+    }
+
+    // ---------------- HITCONFIRM HITFALL WINDOW ----------------
+    const downKey = this.controls.down
+    
+    if(this.hitConfirmWindow > 0){
+        this.hitConfirmWindow--
+
+        // COMPREHENSIVE HITFALL FIX: Only allow when:
+        // 1. Not grounded
+        // 2. Not touching walls
+        // 3. Not in hitstun (victim can't hitfall)
+        if(pressed[downKey] && 
+           !this.onGround && 
+           this.touchingWall === 0 && 
+           this.hitstun <= 0){
+            this.hitfallQueued = true
+        }
+    }
+    
+    // ALWAYS consume down press to prevent lingering/false triggers
+    if(pressed[downKey]){
+        pressed[downKey] = false
+    }
+    
+    if(this.burstParryWindow > 0) this.burstParryWindow--
+    if(this.parryFrames > 0) this.parryFrames--
+    if(this.shield < this.shieldMax && this.parryFrames <= 0){
+        this.shield = Math.min(this.shieldMax, this.shield + shieldRegenPerFrame)
+    }
+    
+
+    if(this.hitstun>0){
+        this.hitstun--
+        this.vy += gravity * (hitFallMultiplier-1)
+    }
+
+    if(this.attackCooldown>0) this.attackCooldown--
+    if(this.dashCooldown>0) this.dashCooldown--
+    if(this.airDashBufferFrames > 0) this.airDashBufferFrames--
+    
+    for(let i=this.delayedHitboxes.length-1;i>=0;i--){
+        let dh = this.delayedHitboxes[i]
+        dh.frames--
+        if(dh.frames<=0){
+            this.spawnHitbox(dh.offsetX, dh.offsetY, dh.w, dh.h, dh.damage, dh.angle, dh.kb, dh.multihit)
+            this.delayedHitboxes.splice(i,1)
+        }
+    }
+
+    this.applyPhysics()
+
+    if(this.hitstun > 0){
+        this.knockbackTrail.push({
+            x: this.x + this.w/2,
+            y: this.y + this.h/2,
+            life: 0
+        })
+    }
+
+const speed = Math.sqrt(this.vx*this.vx + this.vy*this.vy)
+if(this.hitstun > 0 && this.launchKB > 6 && speed > 4){
+    if(!this.smokeTimer) this.smokeTimer = 0
+    this.smokeTimer++
+
+    if(this.smokeTimer >= 1){
+        knockbackSmokes.push(new KnockbackSmoke(
+            this.x + this.w/2,
+            this.y + this.h/2,
+            this.vx,
+            this.vy
+        ))
+        this.smokeTimer = 0
+    }
+} else {
+    this.smokeTimer = 0
+}
+
+    const interval = 15
+    if(this.hitstun > 0 && this.launchKB > 9 && speed > 7 && !this.onGround && this.touchingWall === 0 && killScreenFrames <= 0 && killFlashFrames <= 0 && killBlackFrames <= 0){
+        this.shockwaveTimer++
+        if(this.shockwaveTimer >= interval){
+            const centerX = this.x + this.w/2
+            const centerY = this.y + this.h/2
+            const angle = Math.atan2(this.vy, this.vx)
+            shockwaves.push(new Shockwave(centerX, centerY, angle))
+            this.shockwaveTimer = 0
+        }
+    } else {
+        this.shockwaveTimer = 0
+    }
+
+    this.updateHitboxes()
+
+    for(const a of this.animations){
+        a.update()
+    }
+    this.animations = this.animations.filter(a => a.active())
+    if(this.animations.length === 0){
+        this.attackAnimationPlaying = false
+    }
+
+    for(let i=this.knockbackTrail.length-1;i>=0;i--){
+        this.knockbackTrail[i].life--
+        if(this.knockbackTrail[i].life <= 0) this.knockbackTrail.splice(i,1)
+    }
+
+    this.updateFlashEffects()
+
+if(this.freezeFrames > 0){
+    if(this.vy === 0){
+        if(this.afterimageCooldown <= 0){
+            this.afterimages.push({
+                x: this.x,
+                y: this.y,
+                w: this.w,
+                h: this.h,
+                facing: this.facing,
+                color: this.flashColor,
+                alpha: 0.6
+            })
+            this.afterimageCooldown = 3
+        } else {
+            this.afterimageCooldown--
+        }
+    }
+
+    for(let i = this.afterimages.length - 1; i >= 0; i--){
+        const img = this.afterimages[i]
+        img.alpha -= 0.04
+        if(img.alpha <= 0) this.afterimages.splice(i, 1)
+    }
+
+    for(const img of this.afterimages){
+        c.save()
+        c.globalAlpha = img.alpha
+        if(img.facing === -1){
+            c.translate(img.x + img.w/2, 0)
+            c.scale(-1, 1)
+            c.fillStyle = img.color
+            c.fillRect(-(img.w/2), img.y, img.w, img.h)
+        } else {
+            c.fillStyle = img.color
+            c.fillRect(img.x, img.y, img.w, img.h)
+        }
+        c.restore()
+    }
+
+    this.draw()
+    this.freezeFrames--
+    return
+}
+
+if((Math.abs(this.vx) > 6.5 && this.vy === 0) || (witchTime.frames > 0 && !this.isWitchTimeVictim())){
+    if(this.afterimageCooldown <= 0){
+        this.afterimages.push({
+            x: this.x,
+            y: this.y,
+            w: this.w,
+            h: this.h,
+            facing: this.facing,
+            color: this.flashColor,
+            alpha: 0.6
+        })
+        this.afterimageCooldown = 2
+    } else {
+        this.afterimageCooldown--
+    }
+}
+
+for(let i = this.afterimages.length - 1; i >= 0; i--){
+    const img = this.afterimages[i]
+    img.alpha -= 0.05
+    if(img.alpha <= 0) this.afterimages.splice(i, 1)
+}
+
+for(const img of this.afterimages){
+    c.save()
+    c.globalAlpha = img.alpha
+    if(img.facing === -1){
+        c.translate(img.x + img.w/2, 0)
+        c.scale(-1, 1)
+        c.fillStyle = img.color
+        c.fillRect(-(img.w/2), img.y, img.w, img.h)
+    } else {
+        c.fillStyle = img.color
+        c.fillRect(img.x, img.y, img.w, img.h)
+    }
+    c.restore()
+}
+
+this.draw()
+}
+applyPhysics(){
+    const slow = this.isWitchTimeVictim() ? witchTimeSlow : (this.isWitchTimeOwner() ? witchTimeBoost : 1)
+
+    if(this.burstHoverFrames > 0){
+        this.vy = -0.2
+        this.vx *= 0.9
+        this.burstHoverFrames--
+        return
+    }
+
+    this.vy += gravity * slow;
+
+// HITFALL: Only apply when all conditions are met
+if(this.hitfallQueued && 
+   !this.onGround && 
+   this.touchingWall === 0 && 
+   this.hitstun <= 0){
+    this.vy = Math.abs(fastFallSpeed) * slow
+    this.hitfallQueued = false
+}
+
+if (!this.onGround) {
+
+    if (keys[this.controls.down]) {
+
+        if (this.hitstun <= 0) {
+            if (this.vy > 0) {
+                this.vy = Math.min(this.vy + 0.7 * slow, fastFallSpeed * slow);
+            } else {
+                this.vy += 0.3 * slow;
+            }
+        } else {
+            this.vy += 0.2 * slow;
+            this.vy = Math.min(this.vy, fastFallSpeed * slow);
+        }
+
+    } else if (keys[this.controls.up]) {
+
+        if (this.hitstun <= 0) {
+            if (this.vy > 0) {
+                this.vy *= 0.85;
+            } else {
+                this.vy -= 0.2 * slow;
+            }
+        } else {
+            this.vy -= 0.6 * slow;
+            this.vy = Math.max(this.vy, -fastFallSpeed * slow);
+        }
+    }
+}
+
+    if(this.hitstun > 0){
+        if(!this.hitstunClampStart) this.hitstunClampStart = this.vy
+        const clampRate = 0.3
+        if(this.vy > maxFall){
+            this.vy -= clampRate
+            if(this.vy < maxFall) this.vy = maxFall
+        }
+    } else {
+        this.hitstunClampStart = null
+        if(this.vy > maxFall) this.vy = maxFall
+    }
+
+    if(this.onGround) {
+        this.vx *= friction
+    } else if(this.hitstun <= 0 && this.freezeFrames <= 0) {
+        const airFriction = 0.92
+        const maxAirSpeed = 8
+        this.vx *= airFriction
+        if(this.vx > maxAirSpeed) this.vx = maxAirSpeed
+        if(this.vx < -maxAirSpeed) this.vx = -maxAirSpeed
+    }
+
+    const totalVx = this.vx * slow
+    const totalVy = this.vy * slow
+    const speed = Math.sqrt(totalVx * totalVx + totalVy * totalVy)
+    const maxStep = Math.min(this.w, this.h) / 2
+    const steps = Math.max(1, Math.ceil(speed / maxStep))
+    const dx = totalVx / steps
+    const dy = totalVy / steps
+
+    const wasOnGround = this.onGround
+    this.onGround = false
+    this.touchingWall = 0
+
+    for(let s = 0; s < steps; s++){
+        this.x += dx
+        this.y += dy
+        this.checkStageCollision()
+        if(this.onGround && dy > 0) break
+    }
+
+if(this.onGround){
+    this.doubleJump = true
+    this.wallJumpsLeft = this.maxWallJumps
+    
+    // Reset attack cooldown only on landing (transition from air to ground)
+    if(!wasOnGround && this.attackCooldown > 0){
+        this.attackCooldown -= 10
+    }
+}
+
+    if(this.touchingWall !== 0 && !this.onGround && !keys[this.controls.down]) {
+        this.vy = Math.min(this.vy, wallSlideSpeed * slow)
+    }
+
+    this.checkBlastZone()
+}
+
+checkStageCollision(){
+    let bounced = false
+
+    for(const p of platforms){
+        const isTopOnly = p.topOnly
+
+        const groundBounceThreshold = 4
+        const groundBounceMultiplier = 0.85
+
+if(this.x + this.w > p.x && this.x < p.x + p.w){
+    if(this.y + this.h > p.y && this.y + this.h - this.vy <= p.y + 1){
+        if(isTopOnly && this.platformDrop) continue
+        if(this.vy >= 0){
+            if(this.hitstun > 0 && this.vy >= groundBounceThreshold){
+                this.vy = -Math.abs(this.vy) * groundBounceMultiplier
+                this.percent += 2
+                this.damageFlash = 6
+                bounced = true
+                hitstopFrames = 4
+                screenShakeFrames = 5
+                screenShakeIntensity = 10
+                
+                // EXTREME SQUASH ON BOUNCE
+                this.targetSquash.scaleX = 1.4
+                this.targetSquash.scaleY = 0.4
+            } else {
+                this.vy = 0
+            }
+
+            this.y = p.y - this.h
+            this.onGround = true
+            this.wallJumpsLeft = this.maxWallJumps
+            this.wallJumpCount = 0
+        }
+    }
+}
+
+        if(!isTopOnly){
+            if(this.y + this.h > p.y && this.y < p.y + p.h){
+
+                if(this.x + this.w > p.x && this.x + this.w < p.x + 15){
+                    this.touchingWall = 1
+                    this.x = p.x - this.w
+                    if(this.hitstun > 0){
+                        this.vx = -this.vx
+                        this.percent += 2
+                        this.damageFlash = 6
+                        bounced = true
+                        screenShakeFrames = 5
+                        hitstopFrames = 4
+                        screenShakeIntensity = 10
+                        
+                        // HORIZONTAL SQUASH ON RIGHT WALL BOUNCE
+                        // Anchor at right edge (touching wall side)
+                        this.targetSquash.scaleX = 0.4
+                        this.targetSquash.scaleY = 1.3
+                    } else {
+                        this.vx = 0
+                    }
+                }
+
+                if(this.x < p.x + p.w && this.x > p.x + p.w - 15){
+                    this.touchingWall = -1
+                    this.wallJumpsLeft = this.maxWallJumps
+                    this.wallJumpCount = 0
+                    this.x = p.x + p.w
+                    if(this.hitstun > 0){
+                        this.vx = -this.vx
+                        this.percent += 2
+                        this.damageFlash = 6
+                        hitstopFrames = 4
+                        bounced = true
+                        screenShakeFrames = 5
+                        screenShakeIntensity = 10
+                        
+                        // HORIZONTAL SQUASH ON LEFT WALL BOUNCE
+                        // Anchor at left edge (touching wall side)
+                        this.targetSquash.scaleX = 0.4
+                        this.targetSquash.scaleY = 1.3
+                    } else {
+                        this.vx = 0
+                    }
+                }
+            }
+        }
+    }
+
+    if(this.touchingWall === 0){
+        for(const p of platforms){
+            if(p.topOnly) continue
+            if(this.y + this.h > p.y && this.y < p.y + p.h){
+                if(this.x + this.w <= p.x && this.x + this.w >= p.x - wallJumpBuffer){
+                    this.touchingWall = 1
+                }
+                if(this.x >= p.x + p.w && this.x <= p.x + p.w + wallJumpBuffer){
+                    this.touchingWall = -1
+                }
+            }
+        }
+    }
+
+    return bounced
+}
+
+checkBlastZone(){
+    if(this.x < blast.left || this.x > blast.right || this.y < blast.top || this.y > blast.bottom){
+        const startX = Math.max(0, Math.min(canvas.width, this.x + this.w/2))
+        const startY = Math.max(0, Math.min(canvas.height, this.y + this.h/2))
+
+        spawnBlast(startX, startY)
+
+        if(this === p1) this.respawn(0)
+        else if(this === p2) this.respawn(1)
+    }
+}
+
+respawn(playerIndex){
+    this.percent = 0
+    this.stocks--
+    const sp = spawnPoints[playerIndex]
+    this.x = sp.x
+    this.y = sp.y
+    this.vx = 0
+    this.vy = 0
+    this.hitstun = 0
+    this.freezeFrames = 0
+    this.flashEffects = []
+    this.damageFlash = 0
+    this.dashSlash = null
+    this.touchingWall = 0
+    this.platformDrop = false
+    this.burstHoverFrames = 0
+    this.burstParryWindow = 0
+}
+jump(shortHop=false){
+    if(this.onGround) {
+        this.vy = shortHop ? -shortHopPower : -jumpPower
+        // UPWARD STRETCH ON JUMP
+        this.targetSquash.scaleX = 0.8
+        this.targetSquash.scaleY = 1.4
+    }
+    else if(this.touchingWall != 0 && this.wallJumpsLeft > 0){
+        this.vy = -jumpPower*1.1
+        this.vx = this.touchingWall * -15
+        this.touchingWall = 0
+
+        this.wallJumpsLeft--
+        this.wallJumpCount++
+        const jumpsLeft = this.wallJumpsLeft
+
+        let markCount = 0
+        if(jumpsLeft === 1) markCount = 1
+        if(jumpsLeft === 0) markCount = 2
+
+        if(markCount > 0){
+            exclamationMarks.push(new Exclamation(
+                this.x + this.w/2,
+                this.y - 10,
+                markCount
+            ))
+        }
+
+        this.doubleJump = true
+
+        const intensity = this.wallJumpCount / this.maxWallJumps
+        const shade = Math.floor(220 - intensity * 120)
+
+        for(let i=0;i<6;i++){
+            dustParticles.push(new Dust(
+                this.x + this.w/2,
+                this.y + this.h/2,
+                -this.facing
+            ))
+
+            const d = dustParticles[dustParticles.length - 1]
+            d.customColor = `rgb(${shade},${shade},${shade})`
+        }
+        
+        // UPWARD STRETCH ON WALL JUMP
+        this.targetSquash.scaleX = 0.75
+        this.targetSquash.scaleY = 1.3
+    }
+    else if(this.doubleJump){ 
+        this.vy = -jumpPower
+        this.doubleJump = false
+
+        const centerX = this.x + this.w/2
+        const centerY = this.y + this.h + 2
+
+        shockwaves.push(new Shockwave(centerX, centerY, Math.PI / 2))
+
+        const s = shockwaves[shockwaves.length - 1]
+        s.radius = 8
+        s.life = 12
+        s.maxLife = 12
+        
+        // UPWARD STRETCH ON DOUBLE JUMP
+        this.targetSquash.scaleX = 0.8
+        this.targetSquash.scaleY = 1.3
+    }
+}
+
+startJumpSquat(){
+    this.jumpSquatFrames = 2
+    this.jumpQueued = true
+    this.jumpSquatStartedThisFrame = true
+    this.jumpSquatHoldFrames = 0
+    
+    // DOWNWARD SQUASH DURING JUMPSQUAT
+    this.targetSquash.scaleX = 1.3
+    this.targetSquash.scaleY = 0.8
+}
+
+cancelJumpSquat(){
+    this.jumpSquatFrames = 0
+    this.jumpQueued = false
+    this.jumpSquatStartedThisFrame = false
+    this.trackingPostJumpSquatHold = false
+    this.postJumpSquatHoldFrames = 0
+}
+
+advanceJumpSquat(){
+    if(this.jumpSquatFrames <= 0){
+        // POST-JUMPSQUAT SHORT HOP TRACKING
+        if(this.trackingPostJumpSquatHold){
+            if(keys[this.controls.jump]){
+                this.postJumpSquatHoldFrames++
+            }
+            
+            // Track for 4 additional frames after jumpsquat
+            if(this.postJumpSquatHoldFrames >= 5 || !keys[this.controls.jump]){
+                this.trackingPostJumpSquatHold = false
+            }
+        }
+        return
+    }
+
+    if(this.jumpSquatStartedThisFrame){
+        this.jumpSquatStartedThisFrame = false
+        return
+    }
+
+    if(keys[this.controls.jump]){
+        this.jumpSquatHoldFrames++
+    }
+
+    this.jumpSquatFrames--
+
+    if(this.jumpSquatFrames === 0 && this.jumpQueued){
+        this.jumpQueued = false
+
+        // Check total hold time (during squat)
+        const shortHop = this.jumpSquatHoldFrames < 2
+        this.jump(shortHop)
+
+        // Start tracking post-jumpsquat for short hop extension
+        if(shortHop && keys[this.controls.jump]){
+            this.trackingPostJumpSquatHold = true
+            this.postJumpSquatHoldFrames = 0
+        }
+
+        this.jumpSquatHoldFrames = 0
+    }
+}
+
+updateHitboxes(){
+  
+    for(const h of this.hitboxes) h.update()
+    this.hitboxes=this.hitboxes.filter(h=>h.active())
+}
+spawnHitbox(offsetX, offsetY, w, h, damage, angle, kb, multihit=false){
+    const hbox = new Hitbox(this, offsetX, offsetY, w, h, damage, angle, kb, multihit)
+    this.hitboxes.push(hbox)
+}
+startAttackAnimation(framePaths, offsetX, offsetY, animW = 45, animH = 27, frameDelay = 2, scale = 6){
+    this.animations.push(new Animation(this, framePaths, offsetX, offsetY, animW, animH, frameDelay, scale))
+    this.attackAnimationPlaying = true
+}
+isWitchTimeVictim(){
+    return witchTime.frames > 0 && witchTime.target === this && witchTime.owner !== this
+}
+
+isWitchTimeOwner(){
+    return witchTime.frames > 0 && witchTime.owner === this
+}
+
+startParry(){
+    if(this.shield < this.parryCost) return false
+    this.shield -= this.parryCost
+    this.parryFrames = this.parryWindowFrames
+    return true
+}
+
+activateBurst(){
+    // Burst parry check
+    if(this.burstParryWindow > 0 && this.shield >= burstParryCost){
+        this.shield -= burstParryCost
+        this.burstParryWindow = 0
+        this.hitstun = 0
+        this.vx = 0
+        this.vy = 0
+        this.burstHoverFrames = 0
+        return true
+    }
+
+    // Regular burst
+    if(this.shield < burstCost) return false
+    if(this.hitstun <= 0) return false
+
+    this.shield -= burstCost
+    
+    this.vx = 0
+    this.vy = 0
+    this.hitstun = 0
+    
+    this.burstHoverFrames = 20
+    
+    this.doubleJump = true
+    
+    const burstX = this.x + this.w/2
+    const burstY = this.y + this.h/2
+
+    setTimeout(() => {
+        burstWaves.push(new BurstWave(burstX, burstY, this))
+
+        // Spawn burst particles
+        for(let i = 0; i < 30; i++){
+            const angle = Math.random() * Math.PI * 2
+            const speed = Math.random() * 6 + 3
+            const size = Math.random() < 0.7 ? (Math.random() * 2 + 2) : (Math.random() * 4 + 5)
+            const hollow = size > 3
+
+            burstParticles.push(new BurstParticle(
+                burstX,
+                burstY,
+                Math.cos(angle) * speed,
+                Math.sin(angle) * speed,
+                size,
+                hollow
+            ))
+        }
+    }, 200)
+    
+    return true
+}
+
+triggerWitchTime(opponent){
+    if(this.shield < this.shieldMax) return false
+    if(!opponent || opponent.hitstun <= 0) return false
+
+    this.shield = 0
+    this.doubleJump = true
+    witchTime.frames = witchTimeDuration
+    witchTime.owner = this
+    witchTime.target = opponent
+
+    opponent.hitboxes = []
+    opponent.delayedHitboxes = []
+    opponent.animations = []
+    opponent.attackAnimationPlaying = false
+    opponent.projectileCharge = 0
+    opponent.freezeFrames = 0
+
+    return true
+}
+queueHitboxes(hitArray){
+    hitArray.forEach(h=>{ this.delayedHitboxes.push({...h, frames:h.delayFrames}) })
+}
+dashTo(opponent){
+    if(this.dashCooldown > 0) return
+    if(opponent.hitstun <= 0) return
+    this.dashCooldown = 150
+    const oldX = this.x + this.w/2
+    const oldY = this.y + this.h/2
+    const buffer = 10
+    let targetX = opponent.x + opponent.w/2 - this.w/2 - this.facing*buffer
+    let targetY = opponent.y + opponent.h/2 - this.h/2
+    targetX = Math.max(0, Math.min(canvas.width-this.w, targetX))
+    targetY = Math.max(0, Math.min(canvas.height-this.h, targetY))
+    this.x = targetX
+    this.y = targetY
+    this.dashTrail = []
+    const steps = 10
+    for(let i=0;i<=steps;i++){
+        const t = i/steps
+        this.dashTrail.push({
+            x: oldX + (this.x+this.w/2-oldX)*t,
+            y: oldY + (this.y+this.h/2-oldY)*t + Math.sin(t*Math.PI)*-10,
+            alpha: 1-t,
+            width: 6*(1-t)
+        })
+    }
+    this.dashSlash = {x1: oldX, y1: oldY, x2: this.x+this.w/2, y2: this.y+this.h/2, frames:5}
+    this.vy = -4
+    opponent.freezeFrames = 20
+    opponent.vx = 0
+    opponent.vy = -2
+    opponent.hitstun = Math.max(opponent.hitstun, 0)
+    opponent.percent += 3
+    opponent.damageFlash = 6
+    opponent.flashEffects.push({frames:8, maxRadius:40})
+    hitstopFrames = 15
+    screenShakeFrames = 8
+    screenShakeIntensity = 4
+    this.vx = opponent.vx
+    this.doubleJump = true
+}
+
+/* ---------- ROOT SPECIAL ---------- */
+special(){
+    if(this.isWitchTimeVictim()) return
+
+    const char = characters[this.characterName]
+
+    if(this.characterName === "speedster"){
+        let opponent = (this === p1) ? p2 : p1
+        this.dashTo(opponent)
+    }
+    else if(this.characterName === "mage"){
+    if(this.attackCooldown > 0) return;
+    this.attackCooldown = 30;
+
+    const beamWidth = 100, beamHeight = 10;
+
+    const beamHitbox = new Hitbox(
+        this,
+        this.w,
+        this.h/2 - beamHeight/2,beamWidth,beamHeight, 1,90,1,
+        false
+    );
+
+    beamHitbox.frames = 12;
+    beamHitbox.update = function(){
+        this.frames--;
+        this.x = this.owner.x + (this.offsetX * this.owner.facing);
+        this.y = this.owner.y + this.offsetY;
+
+        const opponent = (this.owner === p1) ? p2 : p1;
+        if(
+            this.x < opponent.x + opponent.w &&
+            this.x + this.w > opponent.x &&
+            this.y < opponent.y + opponent.h &&
+            this.y + this.h > opponent.y
+        ){
+            if(!this.hasSpawnedRoot){
+                activeRoots.push(new Root(opponent));
+                this.hasSpawnedRoot = true;
+            }
+        }
+    }
+
+    this.hitboxes.push(beamHitbox);
+
+        hitstopFrames = 0;
+        screenShakeFrames = 6;
+        screenShakeIntensity = 3;
+    }
+}
+/* ---------- ATTACKS ---------- */
+attack(direction){
+    if(this.isWitchTimeVictim()) return
+
+    const char = characters[this.characterName]
+
+    if(char.moves && char.moves.attack){
+        char.moves.attack(this,direction)
+    }
+}
+
+updateFlashEffects(){
+for(let i=this.flashEffects.length-1;i>=0;i--){
+    this.flashEffects[i].frames--
+    if(this.flashEffects[i].frames<=0) this.flashEffects.splice(i,1)
+}
+if(this.damageFlash>0) this.damageFlash--
+if(this.dashSlash){
+    this.dashSlash.frames--
+    if(this.dashSlash.frames <= 0) this.dashSlash = null
+}
+}
+
+draw(){
+    // Draw knockback trail
+    for(const k of this.knockbackTrail){
+        c.fillStyle = "rgba(255,255,255,"+k.life/100+")"
+        c.beginPath()
+        c.arc(k.x,k.y,k.life*0.2,0,Math.PI*2)
+        c.fill()
+    }
+    
+    // ============ SMOOTH SQUASH/STRETCH INTERPOLATION ============
+    const lerpSpeed = 0.28
+    this.squashStretch.scaleX += (this.targetSquash.scaleX - this.squashStretch.scaleX) * lerpSpeed
+    this.squashStretch.scaleY += (this.targetSquash.scaleY - this.squashStretch.scaleY) * lerpSpeed
+    
+    // Auto-return to normal after reaching the target
+    if(Math.abs(this.squashStretch.scaleX - this.targetSquash.scaleX) < 0.05 && 
+       Math.abs(this.squashStretch.scaleY - this.targetSquash.scaleY) < 0.05){
+        // If we've reached a non-normal target, start returning to normal
+        if(Math.abs(this.targetSquash.scaleX - 1) > 0.01 || 
+           Math.abs(this.targetSquash.scaleY - 1) > 0.01){
+            this.targetSquash.scaleX = 1
+            this.targetSquash.scaleY = 1
+        }
+    }
+    
+    c.save()
+
+    for(const segment of this.dashTrail){
+        c.strokeStyle = `rgba(255,255,255,${segment.alpha*0.7})`
+        c.lineWidth = segment.width
+        c.beginPath()
+        c.moveTo(segment.x, segment.y)
+        c.lineTo(segment.x, segment.y+1)
+        c.stroke()
+        segment.alpha -= 0.1
+    }
+    this.dashTrail = this.dashTrail.filter(s=>s.alpha>0)
+
+    if(this.dashSlash){
+        c.strokeStyle = "rgba(255,255,255,0.8)"
+        c.lineWidth = 1
+        c.beginPath()
+        c.moveTo(this.dashSlash.x1, this.dashSlash.y1)
+        c.lineTo(this.dashSlash.x2, this.dashSlash.y2)
+        c.stroke()
+    }
+
+    // Draw dash cooldown glow with squash/stretch
+    if(this.dashCooldown <= 0){
+        this.glowPhase += 0.1
+        const glow = Math.sin(this.glowPhase)*0.5 + 0.5
+        c.strokeStyle = `rgba(255,255,255,${glow})`
+        c.lineWidth = 2
+        
+        c.save()
+        const bottomX = this.x + this.w / 2
+        const bottomY = this.y + this.h
+        c.translate(bottomX, bottomY)
+        c.scale(this.squashStretch.scaleX, this.squashStretch.scaleY)
+        c.translate(-bottomX, -bottomY)
+        c.strokeRect(this.x-2, this.y-2, this.w+4, this.h+4)
+        c.restore()
+    }
+
+    let drawColor = this.color
+    if(killScreenFrames > 0){
+        drawColor = "black"
+    }
+    else if(this.damageFlash>0){
+        drawColor = this.flashColor
+    }
+
+    let offsetX = 0, offsetY = 0
+    if(hitstopFrames > 0 || this.freezeFrames > 0){
+        offsetX = Math.floor(Math.random()*8)-4
+        offsetY = Math.floor(Math.random()*8)-4
+    }
+
+    // Witch time owner glow with squash/stretch
+    if(this.isWitchTimeOwner()){
+        const pulse = Math.sin(Date.now() * 0.02) * 0.4 + 0.8
+        c.strokeStyle = `rgba(255,220,50,${pulse})`
+        c.lineWidth = 3
+        
+        c.save()
+        const bottomX = this.x + this.w / 2
+        const bottomY = this.y + this.h
+        c.translate(bottomX, bottomY)
+        c.scale(this.squashStretch.scaleX, this.squashStretch.scaleY)
+        c.translate(-bottomX, -bottomY)
+        c.strokeRect(this.x - 3, this.y - 3, this.w + 6, this.h + 6)
+        c.restore()
+    }
+
+    // Burst hover glow with squash/stretch
+    if(this.burstHoverFrames > 0){
+        const pulse = Math.sin(this.burstHoverFrames * 0.5) * 0.3 + 0.7
+        c.strokeStyle = `rgba(255,100,255,${pulse})`
+        c.lineWidth = 5
+        
+        c.save()
+        const bottomX = this.x + this.w / 2
+        const bottomY = this.y + this.h
+        c.translate(bottomX, bottomY)
+        c.scale(this.squashStretch.scaleX, this.squashStretch.scaleY)
+        c.translate(-bottomX, -bottomY)
+        c.strokeRect(this.x - 4, this.y - 4, this.w + 8, this.h + 8)
+        c.restore()
+    }
+    
+    // ============ DRAW CHARACTER WITH SQUASH/STRETCH ============
+    c.save()
+
+    // Determine anchor point based on wall collision
+    let anchorX, anchorY
+
+    if(this.touchingWall === 1){
+        // Touching right wall - anchor at right edge
+        anchorX = this.x + this.w
+        anchorY = this.y + this.h / 2
+    } else if(this.touchingWall === -1){
+        // Touching left wall - anchor at left edge
+        anchorX = this.x
+        anchorY = this.y + this.h / 2
+    } else {
+        // Default - anchor at bottom center
+        anchorX = this.x + this.w / 2
+        anchorY = this.y + this.h
+    }
+
+    c.translate(anchorX, anchorY)
+    c.scale(this.squashStretch.scaleX, this.squashStretch.scaleY)
+    c.translate(-anchorX, -anchorY)
+
+    c.fillStyle = drawColor
+    c.fillRect(this.x + offsetX, this.y + offsetY, this.w, this.h)
+
+    c.restore()
+
+    for(const h of this.hitboxes){
+    c.fillStyle = (killScreenFrames > 0)
+        ? "rgba(0,0,0,0.2)"
+        : "rgba(255,255,0,0.35)"
+        if(this.characterName === "mage" && h.hasSpawnedRoot !== undefined){
+            c.save()
+            if(this.facing === -1){
+                c.translate(h.x + h.w/2, 0)
+                c.scale(-1, 1)
+                c.fillRect(-h.w/2, h.y, h.w, h.h)
+            } else {
+                c.fillRect(h.x, h.y, h.w, h.h)
+            }
+            c.restore()
+        } else {
+            c.fillRect(h.x,h.y,h.w,h.h)
+        }
+    }
+
+    for(const a of this.animations){
+    a.draw()
+    }
+
+    c.fillStyle = "white"
+c.font = "16px Arial"
+c.fillText(Math.floor(this.percent)+"%", this.x, this.y - 10)
+
+    const barWidth = 84
+    const barHeight = 8
+    const barGap = 4
+    const thirdWidth = (barWidth - barGap * 2) / 3
+
+    const barX = this.x + this.w/2 - barWidth/2
+    const barY = this.y + this.h + 10
+
+    const shieldRatio = Math.max(0, Math.min(1, this.shield / this.shieldMax))
+    const firstFill = Math.min(shieldRatio * 3, 1)
+    const secondFill = Math.max(Math.min(shieldRatio * 3 - 1, 1), 0)
+    const thirdFill = Math.max(shieldRatio * 3 - 2, 0)
+
+    c.fillStyle = "rgba(20,20,20,0.8)"
+    c.fillRect(barX, barY, thirdWidth, barHeight)
+    c.fillRect(barX + thirdWidth + barGap, barY, thirdWidth, barHeight)
+    c.fillRect(barX + (thirdWidth + barGap) * 2, barY, thirdWidth, barHeight)
+
+    c.fillStyle = this.isWitchTimeOwner() ? "rgb(255,210,40)" : (this.isWitchTimeVictim() ? "rgb(180,120,255)" : "cyan")
+    c.fillRect(barX, barY, thirdWidth * firstFill, barHeight)
+    c.fillRect(barX + thirdWidth + barGap, barY, thirdWidth * secondFill, barHeight)
+    c.fillRect(barX + (thirdWidth + barGap) * 2, barY, thirdWidth * thirdFill, barHeight)
+
+    c.strokeStyle = "white"
+    c.lineWidth = 1
+    c.strokeRect(barX, barY, thirdWidth, barHeight)
+    c.strokeRect(barX + thirdWidth + barGap, barY, thirdWidth, barHeight)
+    c.strokeRect(barX + (thirdWidth + barGap) * 2, barY, thirdWidth, barHeight)
+    
+    for(const f of this.flashEffects){
+        const progress = 1 - f.frames/8
+        const radius = f.maxRadius * progress
+        c.beginPath()
+        c.arc(this.x + this.w/2, this.y + this.h/2, radius, 0, Math.PI*2)
+        c.strokeStyle = `rgba(255,255,255,${0.2*(1-progress)})`
+        c.lineWidth = 3
+        c.stroke()
+    }
+
+    if(this.characterName === "mage" && this.projectileCharge > 0){
+        const maxCharge = 60;
+        const barWidth = 50;
+        const barHeight = 7;
+
+        const fillWidth = Math.min(this.projectileCharge / maxCharge, 1) * barWidth;
+
+        const barX = this.x + this.w/2 - barWidth/2;
+        const barY = this.y - 15;
+
+        c.fillStyle = "rgba(50,50,50,0.8)";
+        c.fillRect(barX, barY, barWidth, barHeight);
+
+        c.fillStyle = "lime";
+        c.fillRect(barX, barY, fillWidth, barHeight);
+
+        c.strokeStyle = "white";
+        c.lineWidth = 1;
+        c.strokeRect(barX, barY, barWidth, barHeight);
+    }
+
+    c.restore()
+}
+}
+
+/* ---------- STAGE ---------- */
+const centerX = canvas.width / 2
+
+const platforms = [
+    {x: centerX-500, y: 500, w: 1000, h: 1000, topOnly:false},
+    {x: centerX - 400, y: 350, w: 180, h: 20, topOnly:true},
+    {x: centerX + 220, y: 350, w: 180, h: 20, topOnly:true},
+    {x: centerX-110, y: 200, w: 220, h: 20, topOnly:true},
+];
+
+//platforms.push({x:10, y:0, w:30, h:200, topOnly:false});
+//platforms.push({x:canvas.width-40, y:0, w:30, h:200, topOnly:false});
+
+const spawnPoints = [
+    {x: 380, y: 200},
+    {x: 950, y: 200}
+];
+
+/* ---------- INPUT ---------- */
+const keys = {}
+const pressed = {}
+
+/* ---------- CHARACTER SELECT UI ---------- */
+
+document.getElementById("p1speed").onchange = () => {
+    if(!document.getElementById("p1speed").checked) return
+    document.getElementById("p1mage").checked = false
+    p1Character = "speedster"
+    p1 = createPlayer(p1Character,0)
+}
+
+document.getElementById("p1mage").onchange = () => {
+    if(!document.getElementById("p1mage").checked) return
+    document.getElementById("p1speed").checked = false
+    p1Character = "mage"
+    p1 = createPlayer(p1Character,0)
+}
+
+document.getElementById("p2speed").onchange = () => {
+    if(!document.getElementById("p2speed").checked) return
+    document.getElementById("p2mage").checked = false
+    p2Character = "speedster"
+    p2 = createPlayer(p2Character,1)
+}
+
+document.getElementById("p2mage").onchange = () => {
+    if(!document.getElementById("p2mage").checked) return
+    document.getElementById("p2speed").checked = false
+    p2Character = "mage"
+    p2 = createPlayer(p2Character,1)
+}
+
+window.addEventListener("keydown", e => {
+    if(tutorialOpen){
+        if(e.key === "Enter"){
+            e.preventDefault()
+            closeTutorial()
+        }
+        return
+    }
+
+    if(!keys[e.key]) pressed[e.key] = true
+    keys[e.key] = true
+})
+
+window.addEventListener("keyup", e => {
+    keys[e.key] = false
+})
+
+/* ---------- CHARACTER SELECTION STATE ---------- */
+
+let p1Character = "speedster"
+let p2Character = "speedster"
+let p1IsAI = false
+let p2IsAI = false
+let p1Difficulty = 5
+let p2Difficulty = 5
+
+const p1Slider = document.getElementById("p1Difficulty")
+const p1DiffValue = document.getElementById("p1DiffValue")
+
+p1Slider.oninput = e => {
+    p1Difficulty = parseInt(e.target.value)
+    p1DiffValue.textContent = p1Difficulty
+}
+
+const p2Slider = document.getElementById("p2Difficulty")
+const p2DiffValue = document.getElementById("p2DiffValue")
+
+p2Slider.oninput = e => {
+    p2Difficulty = parseInt(e.target.value)
+    p2DiffValue.textContent = p2Difficulty
+}
+
+document.getElementById("p1ai").onchange = e => {
+    p1IsAI = e.target.checked
+    if(p1) p1.isAI = p1IsAI
+}
+
+document.getElementById("p2ai").onchange = e => {
+    p2IsAI = e.target.checked
+    if(p2) p2.isAI = p2IsAI
+}
+
+/* ---------- PLAYERS ---------- */
+function createPlayer(characterName, playerIndex){
+    const char = characters[characterName]
+    const spawn = spawnPoints[playerIndex]
+
+    let fighter
+
+    if(playerIndex === 0){
+        fighter = new Fighter(
+            spawn.x,
+            spawn.y,
+            char.p1Color,
+            char.p1Flash,
+            {left:"a",right:"d",jump:"w",down:"s",attack:"f",dash:"g",parry:"t"},
+            characterName
+        )
+        fighter.isAI = p1IsAI
+    } else {
+        fighter = new Fighter(
+            spawn.x,
+            spawn.y,
+            char.p2Color,
+            char.p2Flash,
+            {left:"ArrowLeft",right:"ArrowRight",jump:"ArrowUp",down:"ArrowDown",attack:"/",dash:".",parry:"l"},
+            characterName
+        )
+        fighter.isAI = p2IsAI
+    }
+
+    return fighter
+}
+
+let p1 = createPlayer(p1Character,0)
+let p2 = createPlayer(p2Character,1)
+
+/* ---------- CONTROLS ---------- */
+function controls(p){
+    const opponent = (p === p1) ? p2 : p1
+
+    const witchVictim = p.isWitchTimeVictim()
+    const witchOwner = p.isWitchTimeOwner()
+    const slow = witchVictim ? witchTimeSlow : (witchOwner ? witchTimeBoost : 1)
+
+    if(p.hitstun > 0){
+        if(keys[p.controls.parry]){
+            p.activateBurst()
+            keys[p.controls.parry] = false
+        }
+        return
+    }
+    p.advanceJumpSquat()
+
+    if(keys[p.controls.parry]){
+        if(p.shield >= p.shieldMax && opponent.hitstun > 0){
+            p.triggerWitchTime(opponent)
+        } else {
+            p.startParry()
+        }
+        keys[p.controls.parry] = false
+    }
+
+    const leftTap = !!pressed[p.controls.left]
+const rightTap = !!pressed[p.controls.right]
+pressed[p.controls.left] = false
+pressed[p.controls.right] = false
+
+// NEW: buffer dash input while airborne
+if(!p.onGround){
+    if(leftTap && !rightTap){
+        p.airDashBufferFrames = 8
+        p.airDashBufferDir = -1
+    } else if(rightTap && !leftTap){
+        p.airDashBufferFrames = 8
+        p.airDashBufferDir = 1
+    }
+}
+
+const leftHeld = keys[p.controls.left]
+const rightHeld = keys[p.controls.right]
+let moveDir = (leftHeld ? -1 : 0) + (rightHeld ? 1 : 0)
+
+    if(p.dashLockFrames > 0){
+        p.dashLockFrames--
+
+        if(p.dashDir === 1 && moveDir === -1) moveDir = 0
+        if(p.dashDir === -1 && moveDir === 1) moveDir = 0
+
+        if(p.dashDir === 1 && p.vx < 0) p.vx = 0
+        if(p.dashDir === -1 && p.vx > 0) p.vx = 0
+    } else {
+        p.dashDir = 0
+    }
+
+    const dashThreshold = 2
+const dashSpeed = 12
+
+// NEW: execute buffered dash on landing
+if(p.onGround && p.airDashBufferFrames > 0){
+    if(p.airDashBufferDir === -1 && Math.abs(p.vx) < dashThreshold + 1){
+        p.vx = -dashSpeed
+        p.dashDir = -1
+        p.dashLockFrames = 12
+        p.iFrames = 12
+        p.parryFrames = 12
+        if(!p.attackAnimationPlaying) p.facing = -1
+    } 
+    else if(p.airDashBufferDir === 1 && Math.abs(p.vx) < dashThreshold + 1){
+        p.vx = dashSpeed
+        p.dashDir = 1
+        p.dashLockFrames = 12
+        p.iFrames = 12
+        p.parryFrames = 12
+        if(!p.attackAnimationPlaying) p.facing = 1
+    }
+
+    // clear buffer
+    p.airDashBufferFrames = 0
+    p.airDashBufferDir = 0
+
+    // prevent same-frame override by held input
+    moveDir = 0
+}
+
+if(moveDir === -1){
+        if(p.onGround && leftTap && Math.abs(p.vx) < dashThreshold){
+            p.vx = -dashSpeed
+            p.dashDir = -1
+            p.dashLockFrames = 12
+            p.iFrames = 12
+            p.parryFrames = 12
+        } else {
+            p.vx -= (p.onGround ? groundAccel : airAccel) * slow
+        }
+
+        if(!p.attackAnimationPlaying) p.facing = -1
+    }
+    else if(moveDir === 1){
+        if(p.onGround && rightTap && Math.abs(p.vx) < dashThreshold){
+            p.vx = dashSpeed
+            p.dashDir = 1
+            p.dashLockFrames = 12
+            p.iFrames = 12
+            p.parryFrames = 12
+        } else {
+            p.vx += (p.onGround ? groundAccel : airAccel) * slow
+        }
+
+        if(!p.attackAnimationPlaying) p.facing = 1
+    }
+
+    p.platformDrop = keys[p.controls.down]
+
+    const jumpTap = !!pressed[p.controls.jump]
+pressed[p.controls.jump] = false
+
+if(jumpTap){
+    if(p.onGround){
+        p.startJumpSquat()
+    } else if(p.touchingWall != 0){
+        p.jump(false)
+    } else if(p.doubleJump){
+        p.jump(false)
+    }
+}
+
+if(keys[p.controls.jump]){
+    p.jumpHeldFrames++
+} else {
+    p.jumpHeldFrames = 0
+}
+
+    // NO ATTACK CANCELS - just normal attacks
+    if(!witchVictim && keys[p.controls.attack]){
+        let dir = "neutral"
+        if(keys[p.controls.jump]) dir = "up"
+        else if(keys[p.controls.down]) dir = "down"
+        else if(keys[p.controls.left] || keys[p.controls.right]) dir = "forward"
+
+        if(p.jumpSquatFrames > 0){
+            p.cancelJumpSquat()
+        }
+
+        p.attack(dir)
+        keys[p.controls.attack] = false
+    }
+
+    if(keys[p.controls.dash]){
+        p.special()
+        keys[p.controls.dash] = false
+    }
+}
+
+function aiClearInputs(p){
+    for(const action of ["left","right","jump","down","attack","dash"]){
+        const key = p.controls[action]
+        keys[key] = false
+        pressed[key] = false
+    }
+}
+
+function aiHold(p, action){
+    keys[p.controls[action]] = true
+}
+
+function aiTap(p, action){
+    const key = p.controls[action]
+    keys[key] = true
+    pressed[key] = true
+}
+
+function updateAI(p, opponent, difficulty){
+    if(!p.isAI) return
+
+    aiClearInputs(p)
+    
+if(p.hitstun > 0){
+    const opponent = (p === p1) ? p2 : p1
+
+    if(Math.random() < 0.2){
+        p.activateBurst()
+        return
+    }
+
+    return
+}
+
+    if(p.hitstun > 0 || p.freezeFrames > 0) return
+
+    if(p.aiRecoveryJumpCooldown > 0) p.aiRecoveryJumpCooldown--
+
+    const px = p.x + p.w/2
+    const py = p.y + p.h/2
+    const ox = opponent.x + opponent.w/2
+    const oy = opponent.y + opponent.h/2
+
+    const dx = ox - px
+    const dy = oy - py
+
+    const stageCenterX = canvas.width / 2
+
+    const recovering = (p.y > 560 || p.y + p.h > 610)
+    
+
+    if(recovering){
+        if(px < stageCenterX){
+            aiHold(p, "right")
+            p.facing = 1
+        }else{
+            aiHold(p, "left")
+            p.facing = -1
+        }
+
+        if(p.touchingWall !== 0 && p.aiRecoveryJumpCooldown <= 0){
+            aiTap(p, "jump")
+            p.aiRecoveryJumpCooldown = 4
+        }
+
+        if(!p.onGround && p.doubleJump && p.y > 650 && p.aiRecoveryJumpCooldown <= 0){
+            aiTap(p, "jump")
+            p.aiRecoveryJumpCooldown = 15
+        }
+
+        return
+    }
+
+    if(Math.abs(dx) > 20){
+        if(dx < 0){
+            aiHold(p, "left")
+            p.facing = -1
+        }else{
+            aiHold(p, "right")
+            p.facing = 1
+        }
+    }
+
+    if(!p.onGround){
+        if(dy > 40) aiHold(p, "down")
+        if(dy < -40 && p.doubleJump) aiTap(p, "jump")
+    }else if(dy < -30){
+        aiTap(p, "jump")
+    }
+
+const attackRangeX = 70 + (difficulty - 1) * 8
+const attackRangeY = 40 + (difficulty - 1) * 5
+
+if(Math.abs(dx) <= attackRangeX && Math.abs(dy) <= attackRangeY && p.attackCooldown <= 0){
+    if(dx < 0) p.facing = -1
+    else p.facing = 1
+
+    aiTap(p, "attack")
+}
+}
+
+/* ---------- HIT DETECTION ---------- */
+function hitDetection(attacker, defender){
+    for(const h of attacker.hitboxes){
+        if(!h.active()) continue
+
+        const overlaps =
+            h.x < defender.x + defender.w &&
+            h.x + h.w > defender.x &&
+            h.y < defender.y + defender.h &&
+            h.y + h.h > defender.y
+
+        if(!overlaps) continue
+
+        if(defender.parryFrames > 0){
+            attacker.freezeFrames = 20
+            attacker.vx = 0
+            attacker.vy = 0
+            screenShakeFrames = 10
+            screenShakeIntensity = 2
+            parryZoomFrames = parryZoomFramesMax
+
+            attacker.hitboxes = []
+            defender.vx = 0
+            defender.vy = 0
+
+            defender.parryFrames = 0
+            defender.shield = Math.min(defender.shieldMax, defender.shield + defender.parryRefund)
+
+            if(typeof parryFlashes !== "undefined" && typeof ParryFlash !== "undefined"){
+                parryFlashes.push(new ParryFlash(
+                    defender.x + defender.w/2,
+                    defender.y + defender.h/2
+                ))
+            }
+            return
+        }
+
+        if(h.hitTargets.has(defender)) continue
+
+        const angle = h.angle * Math.PI / 180
+
+        let kb = h.kb + defender.percent * 0.06 + 1.75
+
+        if(defender.percent >= 100){
+            kb *= 1.5
+            hitstopFrames = 35
+            screenShakeFrames = 17
+            screenShakeIntensity = 35
+            killFlashFrames = 7
+            killScreenFrames = 20
+            killScreenColor = attacker.color
+        } else {
+            hitstopFrames = Math.max(hitstopFrames, 4 + kb)
+            screenShakeFrames = Math.max(screenShakeFrames, 4)
+            screenShakeIntensity = Math.max(screenShakeIntensity, kb * 0.7)
+        }
+
+        defender.vx = Math.cos(angle) * kb * attacker.facing
+        defender.vy = -Math.sin(angle) * kb
+
+        const upwardFactor = Math.max(0, Math.sin(angle))
+
+        const upwardHitstunMultiplier =
+            1 - (upwardFactor * 0.35)
+
+        let baseHitstun = Math.floor((kb + 1) * 3.5)
+        baseHitstun *= upwardHitstunMultiplier
+
+        if(attacker.isWitchTimeOwner()){
+            baseHitstun *= witchTimeHitstunMultiplier
+        }
+
+        defender.hitstun = baseHitstun
+
+        defender.launchKB = kb
+        defender.percent += h.damage
+        attacker.hitConfirmWindow = 6
+        attacker.hitfallQueued = false
+        defender.damageFlash = 2
+        defender.flashEffects.push({frames: 8, maxRadius: 40})
+
+        const hitX = defender.x + defender.w/2
+        const hitY = defender.y + defender.h/2
+
+        for(let i=0;i<12;i++){
+            let speed = Math.random()*25 + kb*3
+            let spread = (Math.random()*1.5-0.5)
+
+            let vx = Math.cos(angle + spread) * speed * attacker.facing
+            let vy = -Math.sin(angle + spread) * speed
+
+            sparks.push(new Spark(hitX, hitY, vx, vy))
+        }
+
+        defender.hitboxes = []
+        defender.delayedHitboxes = []
+        defender.animations = []
+        defender.attackAnimationPlaying = false
+        defender.jumpHeldFrames = 0
+        defender.dashSlash = null
+        defender.projectileCharge = 0
+        defender.freezeFrames = 0
+
+        h.hitTargets.add(defender)
+        if(!h.multihit) h.frames = 0
+    }
+}
+/* ---------- DRAW STAGE ---------- */
+function drawStage(){
+c.fillStyle="#444"
+for(const p of platforms){ c.fillRect(p.x,p.y,p.w,p.h) }
+}
+/*  -------IMPACT -------- */
+function drawImpactLines(targetX, targetY, numLines=50, impactRadius=150){
+    for(let i=0; i<numLines; i++){
+        let edge = Math.floor(Math.random()*4)
+        let startX, startY
+        switch(edge){
+            case 0: startX = Math.random() * canvas.width; startY = 0; break
+            case 1: startX = canvas.width; startY = Math.random() * canvas.height; break
+            case 2: startX = Math.random() * canvas.width; startY = canvas.height; break
+            case 3: startX = 0; startY = Math.random() * canvas.height; break
+        }
+
+        let dx = targetX - startX
+        let dy = targetY - startY
+        let dist = Math.sqrt(dx*dx + dy*dy) || 1
+        let ux = dx / dist
+        let uy = dy / dist
+
+        let lengthFactor = 0.7 + Math.random() * 0.7
+        let variedRadius = impactRadius * lengthFactor
+
+        let tipX = targetX - ux * variedRadius
+        let tipY = targetY - uy * variedRadius
+
+        let maxWidth = 2 + Math.random()*10
+        let baseX = startX - uy * maxWidth / 2
+        let baseY = startY + ux * maxWidth / 2
+        let baseX2 = startX + uy * maxWidth / 2
+        let baseY2 = startY - ux * maxWidth / 2
+
+        let alpha = 1
+        if(killScreenFrames < 20){ 
+            alpha = Math.pow(killScreenFrames / 17, 3)
+        }
+
+        c.fillStyle = `rgba(0,0,0,${alpha})`
+        c.beginPath()
+        c.moveTo(baseX, baseY)
+        c.lineTo(baseX2, baseY2)
+        c.lineTo(tipX, tipY)
+        c.closePath()
+        c.fill()
+    }
+}
+/* ---------- GAME LOOP ---------- */
+function gameLoop(){
+  if(tutorialOpen){
+    c.clearRect(0, 0, canvas.width, canvas.height)
+    requestAnimationFrame(gameLoop)
+    return
+}
+      if(parryZoomFrames > 0) parryZoomFrames--
+      if(witchTime.frames > 0){
+        witchTime.frames--
+        if(witchTime.frames <= 0){
+            witchTime.frames = 0
+            witchTime.owner = null
+            witchTime.target = null
+        }
+    }
+let shakeX = 0, shakeY = 0
+if(screenShakeFrames > 0){
+    shakeX = (Math.random()*2-1)*screenShakeIntensity
+    shakeY = (Math.random()*2-1)*screenShakeIntensity
+    screenShakeFrames--
+}
+
+if(killFlashFrames > 0){
+    c.fillStyle = "white"
+    c.fillRect(0,0,canvas.width,canvas.height)
+    killFlashFrames--
+
+    let defenderCenterX = p1.percent >= 100 ? p2.x + p2.w/2 : p1.x + p1.w/2
+    let defenderCenterY = p1.percent >= 100 ? p2.y + p2.h/2 : p1.y + p1.h/2
+    drawImpactLines(defenderCenterX, defenderCenterY, 40, 120, true)
+
+    if(killFlashFrames === 0){
+        killBlackFrames = 3
+    }
+}
+else if(killBlackFrames > 0){
+    c.fillStyle = "black"
+    c.fillRect(0,0,canvas.width,canvas.height)
+    killBlackFrames--
+}
+else if(killScreenFrames > 0){
+    c.fillStyle = killScreenColor
+    c.fillRect(0,0,canvas.width,canvas.height)
+    
+    let defenderCenterX = p1.percent >= 100 ? p2.x + p2.w/2 : p1.x + p1.w/2
+    let defenderCenterY = p1.percent >= 100 ? p2.y + p2.h/2 : p1.y + p1.h/2
+    drawImpactLines(defenderCenterX, defenderCenterY)
+
+    killScreenFrames--
+}else{
+    c.clearRect(0,0,canvas.width,canvas.height)
+}
+
+updateCamera()
+
+c.save()
+c.translate(canvas.width / 2, canvas.height / 2)
+c.scale(cameraZoom, cameraZoom)
+c.translate(-cameraX, -cameraY)
+c.translate(shakeX / cameraZoom, shakeY / cameraZoom)
+
+drawStage()
+
+drawStage()
+if(hitstopFrames<=0){
+
+updateAI(p1, p2, p1Difficulty)
+updateAI(p2, p1, p2Difficulty)
+
+controls(p1)
+controls(p2)
+
+p1.update()
+p2.update()
+hitDetection(p1,p2)
+hitDetection(p2,p1)
+}else{
+hitstopFrames--
+p1.draw()
+p2.draw()
+}
+
+for(let i = burstWaves.length - 1; i >= 0; i--){
+    const wave = burstWaves[i]
+    wave.update()
+    wave.draw()
+
+    // When wave starts imploding, start particle implosion
+    if(wave.imploding && wave.parriedBy){
+        for(const p of burstParticles){
+            if(p.burstWaveOrigin === wave && !p.imploding){
+                p.startImplosion(wave.parriedBy.x + wave.parriedBy.w/2, wave.parriedBy.y + wave.parriedBy.h/2)
+            }
+        }
+    }
+
+    if(!wave.active()){
+        burstWaves.splice(i, 1)
+    }
+}
+
+for(let i = burstParticles.length - 1; i >= 0; i--){
+    burstParticles[i].update()
+    burstParticles[i].draw()
+    if(!burstParticles[i].active()){
+        burstParticles.splice(i, 1)
+    }
+}
+
+for(let i=sparks.length-1;i>=0;i--){
+    sparks[i].update()
+    sparks[i].draw()
+    if(sparks[i].life<=0) sparks.splice(i,1)
+}
+for(let i = exclamationMarks.length - 1; i >= 0; i--){
+    exclamationMarks[i].update()
+    exclamationMarks[i].draw()
+
+    if(!exclamationMarks[i].active()){
+        exclamationMarks.splice(i,1)
+    }
+}
+for(let i = knockbackSmokes.length - 1; i >= 0; i--){
+    knockbackSmokes[i].update()
+    knockbackSmokes[i].draw()
+
+    if(!knockbackSmokes[i].active()){
+        knockbackSmokes.splice(i, 1)
+    }
+}
+for(let i=dustParticles.length-1;i>=0;i--){
+    dustParticles[i].update()
+    dustParticles[i].draw()
+    if(dustParticles[i].life <= 0){
+        dustParticles.splice(i,1)
+    }
+}
+for(let i=shockwaves.length-1;i>=0;i--){
+    shockwaves[i].update()
+    shockwaves[i].draw()
+
+    if(shockwaves[i].life <= 0){
+        shockwaves.splice(i,1)
+    }
+}
+for(let i = killBeams.length - 1; i >= 0; i--){
+    killBeams[i].update()
+    killBeams[i].draw()
+
+    if(!killBeams[i].active()){
+        killBeams.splice(i, 1)
+    }
+}
+
+if(p1.iFrames > 0) p1.iFrames--
+if(p2.iFrames > 0) p2.iFrames--
+
+for(let i = activeRoots.length-1; i >= 0; i--){
+    activeRoots[i].update();
+    if(!activeRoots[i].active) activeRoots.splice(i,1);
+}
+
+for(const r of activeRoots){
+    r.draw();
+}
+
+for(let i=parryFlashes.length-1;i>=0;i--){
+    parryFlashes[i].update()
+    parryFlashes[i].draw()
+    if(!parryFlashes[i].active()){
+        parryFlashes.splice(i,1)
+    }
+}
+
+activeRoots = activeRoots.filter(r => r.active);
+
+projectiles.forEach((proj, index) => {
+    proj.x += proj.speed * proj.facing;
+
+    c.fillStyle = proj.strong ? "magenta" : "lime";
+    c.fillRect(proj.x, proj.y - proj.height/2, proj.width, proj.height);
+
+    let target = (proj.owner === p1) ? p2 : p1;
+    if(
+        proj.x < target.x + target.w &&
+        proj.x + proj.width > target.x &&
+        proj.y < target.y + target.h &&
+        proj.y + proj.height > target.y
+    ){
+        target.percent += proj.damage;
+
+        const kb = proj.strong ? 8 : 4;
+        target.vx = kb * proj.facing;
+        target.vy = -kb * 0.5;
+        target.hitstun = 5;
+
+        for(let i=0;i<8;i++){
+            const angle = (Math.random() - 0.5) * Math.PI / 2;
+            const speed = Math.random() * 4 + 5;
+            sparks.push(new Spark(proj.x + proj.width/2, proj.y, Math.cos(angle)*speed, Math.sin(angle)*speed));
+        }
+
+        projectiles.splice(index,1);
+    }
+
+    if(proj.x < 0 || proj.x > canvas.width){
+        projectiles.splice(index,1);
+    }
+});
+
+c.restore()
+requestAnimationFrame(gameLoop)
+}
+gameLoop()
+
+</script>
+
+</body>
+</html>
